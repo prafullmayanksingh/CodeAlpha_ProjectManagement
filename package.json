@@ -1,0 +1,23 @@
+{
+  "name": "codealpha-project-management",
+  "version": "1.0.0",
+  "description": "DraftBoard — Collaborative Kanban & Project Management Platform built with zero external dependencies (Node.js + HTML/CSS/JS) for CodeAlpha Internship Task 3.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "project-management",
+    "kanban",
+    "nodejs",
+    "websockets",
+    "zero-dependency",
+    "codealpha"
+  ],
+  "author": "CodeAlpha Intern",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

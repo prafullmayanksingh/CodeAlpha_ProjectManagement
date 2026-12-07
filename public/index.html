@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DraftBoard — Team Projects &amp; Task Tracking</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- Auth Screen (Shown when logged out) -->
+  <section class="auth-screen hidden" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="logo-square">DB</span>
+        <div>
+          <h1>DraftBoard</h1>
+          <p>Structured project boards &amp; real-time task coordination</p>
+        </div>
+      </div>
+
+      <div class="auth-mode-switch">
+        <button type="button" class="mode-btn active" data-mode="login">Sign In</button>
+        <button type="button" class="mode-btn" data-mode="register">Create Account</button>
+      </div>
+
+      <form id="authForm" class="form-stack" novalidate>
+        <div class="alert-error hidden" id="authError"></div>
+
+        <div class="field hidden" id="regNameField">
+          <label for="regDisplayName">Full Name</label>
+          <input type="text" id="regDisplayName" placeholder="e.g. Aman Tiwari" maxlength="50" />
+        </div>
+
+        <div class="field-grid hidden" id="regMetaFields">
+          <div class="field">
+            <label for="regUsername">Username</label>
+            <input type="text" id="regUsername" placeholder="aman_tiwari" maxlength="24" />
+          </div>
+          <div class="field">
+            <label for="regRole">Role Title</label>
+            <input type="text" id="regRole" placeholder="Frontend Dev" maxlength="36" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="loginIdentifier" id="identifierLabel">Username or Email</label>
+          <input type="text" id="loginIdentifier" placeholder="devika_nair or devika@example.com" required />
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="Minimum 6 characters" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="authSubmitBtn">Sign In to Workspace</button>
+      </form>
+
+      <div class="demo-accounts">
+        <span class="demo-heading">Instant demo sign-in (seeded team members):</span>
+        <div class="demo-grid">
+          <button type="button" class="demo-user-btn" data-user="devika_nair">
+            <strong>Devika Nair</strong>
+            <span>Engineering Lead</span>
+          </button>
+          <button type="button" class="demo-user-btn" data-user="rohan_kulkarni">
+            <strong>Rohan Kulkarni</strong>
+            <span>Backend Dev</span>
+          </button>
+          <button type="button" class="demo-user-btn" data-user="sana_mirza">
+            <strong>Sana Qureshi</strong>
+            <span>Product Designer</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace Application (Shown when logged in) -->
+  <div class="workspace hidden" id="workspaceApp">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="workspace-brand">
+          <span class="logo-square logo-sm">DB</span>
+          <span class="workspace-title">DraftBoard</span>
+          <span class="ws-indicator" id="wsIndicator" title="Real-time WebSocket status">Live</span>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-header">
+            <span>GROUP PROJECTS</span>
+            <button type="button" class="icon-btn-dark" id="openNewProjectBtn" title="Create new project">+</button>
+          </div>
+          <nav class="project-nav" id="projectNavList" aria-label="Projects"></nav>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-header">
+            <span>BOARD SUMMARY</span>
+          </div>
+          <div class="progress-card" id="sidebarProgressCard">
+            <div class="progress-labels">
+              <span>Completion</span>
+              <strong id="progressPercent">0%</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+            <p class="progress-caption" id="progressCaption">0 of 0 tasks completed</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-bottom" id="sidebarUserBox">
+        <!-- Populated by JS -->
+      </div>
+    </aside>
+
+    <!-- Main Board Area -->
+    <div class="board-area">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="project-heading">
+          <div class="project-title-row">
+            <span class="project-key-badge" id="activeProjectKey">PRJ</span>
+            <h1 id="activeProjectName">Select a Project</h1>
+          </div>
+          <p id="activeProjectDesc" class="project-subtitle"></p>
+        </div>
+
+        <div class="topbar-controls">
+          <!-- Team Avatars + Add Member -->
+          <div class="team-cluster">
+            <div class="avatar-stack" id="projectMembersStack"></div>
+            <button type="button" class="btn btn-outline btn-sm" id="openInviteModalBtn">+ Member</button>
+          </div>
+
+          <!-- Notifications Bell -->
+          <div class="notif-wrapper">
+            <button type="button" class="btn btn-outline btn-sm notif-btn" id="toggleNotifBtn" aria-label="Notifications">
+              <svg class="icon-16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65">
+                <path d="M10 3a4.5 4.5 0 0 0-4.5 4.5v3.2L4 12.8V14h12v-1.2l-1.5-2.1V7.5A4.5 4.5 0 0 0 10 3z" stroke-linejoin="round"></path>
+                <path d="M8.2 14.5a1.8 1.8 0 0 0 3.6 0" stroke-linecap="round"></path>
+              </svg>
+              <span>Updates</span>
+              <span class="notif-badge hidden" id="notifBadge">0</span>
+            </button>
+
+            <div class="notif-popover hidden" id="notifPopover">
+              <div class="notif-popover-header">
+                <strong>Activity &amp; Notifications</strong>
+                <button type="button" class="link-btn" id="markAllReadBtn">Mark all read</button>
+              </div>
+              <div class="notif-list" id="notifList"></div>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-sm" id="openNewTaskBtn">+ New Task</button>
+        </div>
+      </header>
+
+      <!-- Filter Strip -->
+      <div class="filter-bar">
+        <div class="search-field">
+          <svg class="icon-16 search-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="8.5" cy="8.5" r="5.5"></circle>
+            <path d="M13 13l4 4" stroke-linecap="round"></path>
+          </svg>
+          <input type="search" id="taskSearchInput" placeholder="Filter tasks by title or code (e.g. CMP-2)..." />
+        </div>
+
+        <div class="filter-controls">
+          <select id="filterAssignee" class="select-compact" aria-label="Filter by assignee">
+            <option value="all">All assignees</option>
+          </select>
+
+          <select id="filterPriority" class="select-compact" aria-label="Filter by priority">
+            <option value="all">All priorities</option>
+            <option value="high">High priority</option>
+            <option value="medium">Medium priority</option>
+            <option value="low">Low priority</option>
+          </select>
+
+          <button type="button" class="btn btn-quiet btn-sm hidden" id="resetFiltersBtn">Clear</button>
+        </div>
+      </div>
+
+      <!-- Four-Column Kanban Canvas -->
+      <main class="kanban-board" id="kanbanBoard">
+        <section class="kanban-col" data-status="todo">
+          <header class="col-header">
+            <div class="col-title-wrap">
+              <span class="status-dot dot-todo"></span>
+              <h2>To Do</h2>
+              <span class="col-count" id="count-todo">0</span>
+            </div>
+            <button type="button" class="col-add-btn" data-quick-status="todo" title="Add task to To Do">+</button>
+          </header>
+          <div class="col-dropzone" id="list-todo" data-status="todo"></div>
+        </section>
+
+        <section class="kanban-col" data-status="in_progress">
+          <header class="col-header">
+            <div class="col-title-wrap">
+              <span class="status-dot dot-progress"></span>
+              <h2>In Progress</h2>
+              <span class="col-count" id="count-in_progress">0</span>
+            </div>
+            <button type="button" class="col-add-btn" data-quick-status="in_progress" title="Add task to In Progress">+</button>
+          </header>
+          <div class="col-dropzone" id="list-in_progress" data-status="in_progress"></div>
+        </section>
+
+        <section class="kanban-col" data-status="review">
+          <header class="col-header">
+            <div class="col-title-wrap">
+              <span class="status-dot dot-review"></span>
+              <h2>In Review</h2>
+              <span class="col-count" id="count-review">0</span>
+            </div>
+            <button type="button" class="col-add-btn" data-quick-status="review" title="Add task to In Review">+</button>
+          </header>
+          <div class="col-dropzone" id="list-review" data-status="review"></div>
+        </section>
+
+        <section class="kanban-col" data-status="done">
+          <header class="col-header">
+            <div class="col-title-wrap">
+              <span class="status-dot dot-done"></span>
+              <h2>Done</h2>
+              <span class="col-count" id="count-done">0</span>
+            </div>
+            <button type="button" class="col-add-btn" data-quick-status="done" title="Add task to Done">+</button>
+          </header>
+          <div class="col-dropzone" id="list-done" data-status="done"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Create Group Project -->
+  <div class="modal-overlay hidden" id="newProjectModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Create Group Project</h2>
+        <button type="button" class="close-x" data-close="newProjectModal">&times;</button>
+      </div>
+      <form id="newProjectForm" class="form-stack">
+        <div class="field-grid">
+          <div class="field" style="grid-column: span 2;">
+            <label for="projNameInput">Project Name</label>
+            <input type="text" id="projNameInput" placeholder="e.g. Library Inventory API" maxlength="70" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="projKeyInput">Issue Key Prefix (2–5 letters)</label>
+          <input type="text" id="projKeyInput" placeholder="e.g. LIB" maxlength="5" />
+        </div>
+        <div class="field">
+          <label for="projDescInput">Description</label>
+          <textarea id="projDescInput" rows="2" maxlength="260" placeholder="Short goal or scope of this project..."></textarea>
+        </div>
+        <div class="field">
+          <label>Add Team Members</label>
+          <div class="checkbox-list" id="newProjectMembersCheckboxes"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-quiet" data-close="newProjectModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Invite Member to Project -->
+  <div class="modal-overlay hidden" id="inviteMemberModal" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="modal-head">
+        <h2>Add Team Member</h2>
+        <button type="button" class="close-x" data-close="inviteMemberModal">&times;</button>
+      </div>
+      <form id="inviteMemberForm" class="form-stack">
+        <div class="alert-error hidden" id="inviteError"></div>
+        <div class="field">
+          <label for="inviteSelectUser">Select from registered workspace directory</label>
+          <select id="inviteSelectUser"></select>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-quiet" data-close="inviteMemberModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add to Board</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create New Task -->
+  <div class="modal-overlay hidden" id="newTaskModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Create Task Card</h2>
+        <button type="button" class="close-x" data-close="newTaskModal">&times;</button>
+      </div>
+      <form id="newTaskForm" class="form-stack">
+        <div class="field">
+          <label for="taskTitleInput">Task Title</label>
+          <input type="text" id="taskTitleInput" placeholder="What needs to get done?" maxlength="140" required />
+        </div>
+        <div class="field">
+          <label for="taskDescInput">Description &amp; Acceptance Criteria</label>
+          <textarea id="taskDescInput" rows="3" maxlength="1200" placeholder="Add implementation details or notes..."></textarea>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="taskStatusInput">Column</label>
+            <select id="taskStatusInput">
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="review">In Review</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="taskPriorityInput">Priority</label>
+            <select id="taskPriorityInput">
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="taskAssigneeInput">Assign To</label>
+            <select id="taskAssigneeInput"></select>
+          </div>
+          <div class="field">
+            <label for="taskLabelInput">Category Tag</label>
+            <select id="taskLabelInput">
+              <option value="feature">feature</option>
+              <option value="backend">backend</option>
+              <option value="design">design</option>
+              <option value="bug">bug</option>
+              <option value="qa">qa</option>
+              <option value="docs">docs</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="taskDueInput">Due Date (Optional)</label>
+          <input type="date" id="taskDueInput" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-quiet" data-close="newTaskModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Slide-Over Drawer: Task Details, Assignment & Team Comments -->
+  <div class="drawer-backdrop hidden" id="taskDrawerBackdrop">
+    <aside class="task-drawer" aria-label="Task details and discussion">
+      <div class="drawer-header">
+        <span class="task-code-pill" id="drawerTaskCode">CMP-1</span>
+        <div class="drawer-header-actions">
+          <button type="button" class="btn btn-danger-subtle btn-sm" id="drawerDeleteTaskBtn">Delete Task</button>
+          <button type="button" class="close-x" id="closeDrawerBtn">&times;</button>
+        </div>
+      </div>
+
+      <div class="drawer-body">
+        <input type="text" class="drawer-title-input" id="drawerTitleInput" maxlength="140" />
+
+        <div class="drawer-meta-grid">
+          <div class="field">
+            <label for="drawerStatusSelect">Status</label>
+            <select id="drawerStatusSelect">
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="review">In Review</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="drawerAssigneeSelect">Assignee</label>
+            <select id="drawerAssigneeSelect"></select>
+          </div>
+
+          <div class="field">
+            <label for="drawerPrioritySelect">Priority</label>
+            <select id="drawerPrioritySelect">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="drawerDueInput">Due Date</label>
+            <input type="date" id="drawerDueInput" />
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:14px;">
+          <label for="drawerDescInput">Description</label>
+          <textarea id="drawerDescInput" rows="4" maxlength="1200" placeholder="Add task details..."></textarea>
+        </div>
+
+        <div class="drawer-save-row">
+          <span class="muted-caption" id="drawerUpdatedCaption"></span>
+          <button type="button" class="btn btn-primary btn-sm" id="saveTaskDetailsBtn">Save Changes</button>
+        </div>
+
+        <hr class="divider" />
+
+        <!-- Task Comments & Communication -->
+        <section class="discussion-section">
+          <h3 class="discussion-heading">Task Discussion</h3>
+          <div class="discussion-list" id="drawerCommentsList"></div>
+
+          <form id="drawerCommentForm" class="discussion-form">
+            <textarea
+              id="drawerCommentInput"
+              rows="2"
+              maxlength="800"
+              placeholder="Write a comment or status update for the team..."
+              required
+            ></textarea>
+            <div class="discussion-form-foot">
+              <span class="muted-caption">Notifies task creator &amp; assignee in real time</span>
+              <button type="submit" class="btn btn-outline btn-sm">Post Comment</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
